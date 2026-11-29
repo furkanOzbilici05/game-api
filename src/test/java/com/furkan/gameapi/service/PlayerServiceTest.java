@@ -103,11 +103,11 @@ class PlayerServiceTest {
     @Test
     void getAllPlayers_shouldReturnPageFromRepository() {
 
-        Player mage = new Player("Mage", 100);
-        mage.setId(1);
+            Player mage = new Player("Mage", 100);
+            mage.setId(1);
 
-        Player warrior = new Player("Warrior", 150);
-        warrior.setId(2);
+            Player warrior = new Player("Warrior", 150);
+            warrior.setId(2);
 
         PageRequest pageable = PageRequest.of(0, 2);
 
@@ -121,5 +121,93 @@ class PlayerServiceTest {
         assertEquals("Mage", result.getContent().get(0).getName());
 
         verify(playerRepository).findAllWithWeapon(pageable);
+    }
+
+    @Test
+    void getFilteredPlayers_shouldThrowExceptionWhenMinHealthIsNegative() {
+
+        PageRequest pageable = PageRequest.of(0, 10);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> playerService.getFilteredPlayers(
+                        null, -10, null, pageable
+                )
+        );
+
+        assertEquals("Min health cannot be negative", exception.getMessage());
+
+        verifyNoInteractions(playerRepository);
+    }
+
+    @Test
+    void getFilteredPlayers_shouldThrowExceptionWhenMaxHealthIsNegative() {
+        PageRequest pageable = PageRequest.of(0, 10);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> playerService.getFilteredPlayers(null,null,-10,pageable
+                )
+        );
+
+        assertEquals("Max health cannot be negative", exception.getMessage());
+
+        verifyNoInteractions(playerRepository);
+    }
+
+    @Test
+    void getFilteredPlayers_shouldThrowExceptionWhenHealthRangeIsInvalid() {
+        PageRequest pageable = PageRequest.of(0, 10);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> playerService.getFilteredPlayers(null,100,99,pageable
+                )
+        );
+
+        assertEquals("Min health cannot be greater than max health" , exception.getMessage());
+
+        verifyNoInteractions(playerRepository);
+    }
+
+    @Test
+    void getFilteredPlayers_shouldReturnPageWhenFiltersAreNull() {
+        Player mage = new Player("Mage", 100);
+        mage.setId(1);
+
+        Player warrior = new Player("Warrior", 150);
+        warrior.setId(2);
+
+        PageRequest pageable = PageRequest.of(0, 10);
+
+        PageImpl<Player> expectedPage = new PageImpl<>(List.of(mage,warrior), pageable, 2);
+
+        when(playerRepository.findFilteredPlayers(null, null, null, pageable)).thenReturn(expectedPage);
+        Page<Player> result = playerService.getFilteredPlayers(null,null,null,pageable);
+
+        assertEquals(2, result.getTotalElements());
+        assertEquals("Mage", result.getContent().get(0).getName());
+
+        verify(playerRepository).findFilteredPlayers(null, null, null, pageable);
+    }
+
+    @Test
+    void getPlayersByHealthRange_shouldThrowExceptionWhenRangeIsInvalid() {
+
+        PageRequest pageable = PageRequest.of(0, 10);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> playerService.getPlayersByHealthRange(
+                        300, 100, pageable
+                )
+        );
+
+        assertEquals(
+                "Min health cannot be greater than max health",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(playerRepository);
     }
 }

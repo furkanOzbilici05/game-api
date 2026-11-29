@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import org.springframework.http.MediaType;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -97,5 +98,60 @@ public class PlayerIntegrationTest {
                 .andExpect(jsonPath("$.health").value("Health cannot be negative"));
 
         assertTrue(playerRepository.findByName("mage").isEmpty());
+    }
+
+    @Test
+    void getFilteredPlayers_shouldReturnFilteredAndPaginatedPlayers()
+            throws Exception {
+
+        Player darkMage = new Player("Dark Mage", 180);
+        Player fireMage = new Player("Fire Mage", 150);
+        Player iceMage = new Player("Ice Mage", 80);
+        Player warrior = new Player("Warrior", 170);
+
+        playerRepository.saveAll(
+                List.of(darkMage, fireMage, iceMage, warrior)
+        );
+
+        mockMvc.perform(get("/players/filter-advanced")
+                        .param("minHealth", "160")
+                        .param("page", "0")
+                        .param("size", "10")
+                        .param("sort", "health,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Dark Mage"))
+                .andExpect(jsonPath("$.content[0].health").value(180))
+                .andExpect(jsonPath("$.content[1].name").value("Warrior"))
+                .andExpect(jsonPath("$.content[1].health").value(170))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.numberOfElements").value(2));
+    }
+
+    @Test
+    void getFilteredPlayers_shouldCombineAllFilters() throws Exception {
+        Player darkMage = new Player("Dark Mage", 180);
+        Player fireMage = new Player("Fire Mage", 150);
+        Player iceMage = new Player("Ice Mage", 80);
+        Player warrior = new Player("Warrior", 170);
+        Player arcaneMage = new Player("Arcane Mage", 250);
+
+        playerRepository.saveAll(
+                List.of(darkMage, fireMage, iceMage, warrior,arcaneMage)
+        );
+
+        mockMvc.perform(get("/players/filter-advanced")
+                .param("minHealth", "100")
+                .param("maxHealth", "200")
+                .param("page", "0")
+                .param("size", "1")
+                .param("name", "MAGE")
+                .param("sort", "health,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Dark Mage"))
+                .andExpect(jsonPath("$.content[0].health").value(180))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.numberOfElements").value(1));
     }
 }

@@ -14,7 +14,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -53,6 +52,37 @@ public class PlayerController {
     @GetMapping("/players/filter")
     public List<Player> filterPlayer(@RequestParam int minHealth) {
         return playerService.getPlayersByMinHealth(minHealth);
+    }
+
+    @GetMapping("/players/filter-range")
+    public ResponseEntity<Page<PlayerResponse>> filterPlayersByHealthRange(
+            @RequestParam int minHealth,
+            @RequestParam int maxHealth,
+            Pageable pageable) {
+
+        Page<Player> players = playerService.getPlayersByHealthRange(
+                minHealth,
+                maxHealth,
+                pageable);
+
+        Page<PlayerResponse> responses =
+                players.map(PlayerMapper::toResponse);
+
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/players/filter-advanced")
+    public ResponseEntity<Page<PlayerResponse>> getFilteredPlayers(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Integer minHealth,
+            @RequestParam(required = false) Integer maxHealth,
+            Pageable pageable) {
+
+        Page<Player> players = playerService.getFilteredPlayers(name,minHealth,maxHealth,pageable);
+
+        Page<PlayerResponse> responses = players.map(PlayerMapper::toResponse);
+
+        return ResponseEntity.ok(responses);
     }
 
     @PostMapping("/players")

@@ -113,4 +113,53 @@ public class PlayerService {
         player.setHealth(player.getHealth() + amount);
         return player;
     }
+
+    public Page<Player> getPlayersByHealthRange(
+            int minHealth,
+            int maxHealth,
+            Pageable pageable) {
+
+        if (minHealth < 0 || maxHealth < 0) {
+            throw new IllegalArgumentException(
+                    "Min health or max health cannot be negative"
+            );
+        }
+
+        if (minHealth > maxHealth) {
+            throw new IllegalArgumentException(
+                    "Min health cannot be greater than max health"
+            );
+        }
+
+        return playerRepository.findByHealthRange(
+                minHealth, maxHealth, pageable
+        );
+    }
+
+    public Page<Player> getFilteredPlayers(
+            String name,
+            Integer minHealth,
+            Integer maxHealth,
+            Pageable pageable) {
+
+        if (minHealth != null && maxHealth != null && minHealth > maxHealth ) {
+                throw new IllegalArgumentException(
+                        "Min health cannot be greater than max health"
+                );
+        }
+
+        if (minHealth != null && minHealth < 0 ) {
+            throw new IllegalArgumentException(
+                    "Min health cannot be negative"
+            );
+        }
+
+        if  (maxHealth != null && maxHealth < 0 ) {
+            throw new IllegalArgumentException(
+                    "Max health cannot be negative"
+            );
+        }
+
+        return playerRepository.findFilteredPlayers(name, minHealth, maxHealth, pageable);
+    }
 }
